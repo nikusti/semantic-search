@@ -37,6 +37,7 @@ def main():
     package = json.loads((source / 'package.json').read_text())
     version = package['version']
     assert manifest['version'] == version, 'Build the matching runtime first'
+    installer_url = f'https://github.com/nikusti/semantic-search/releases/download/v{version}/semantic-search-engine-v{version}-unsigned.zip'
     output = ROOT / '.build/store' / STORE_NAME
     shutil.rmtree(output, ignore_errors=True)
     (output / 'assets').mkdir(parents=True)
@@ -48,7 +49,7 @@ def main():
     shutil.copyfile(source / 'assets/store-icon.png', output / 'assets/icon.png')
     shutil.copyfile(source / 'assets/runtime-manifest.json', output / 'assets/runtime-manifest.json')
     (output / 'assets/distribution.json').write_text(json.dumps(dict(mode='companion',
-        installer_url=f'https://github.com/nikusti/semantic-search/releases/tag/v{version}'), indent=2) + '\n')
+        installer_url=installer_url), indent=2) + '\n')
     package['commands'] = [entry for entry in package['commands'] if entry['name'] in {'semantic-search','automatic-index'}]
     package['name'] = STORE_NAME
     package['title'] = STORE_TITLE
@@ -75,14 +76,19 @@ Search local files by meaning using EmbeddingGemma 2. Documents, photos, video s
 
 ## Requirements and setup
 
-Apple silicon, macOS 26+, and the separately installed **Semantic Search Engine {version}** are required. Allow about 2.5 GB for engine installation, plus model weights and your library index.
+Apple silicon, macOS 26+, and the separately installed **Semantic Search Engine {version}** are required. Allow about 2.5 GB for engine installation, plus model weights and your library index. Setup has two steps: install the local engine, then download a search model.
 
-1. Open **Search Files** in {STORE_TITLE} and choose **Download Search Engine** if the engine is missing.
-2. Open the companion installer from the release page and click **Install**. Python and decoding libraries are included. No Homebrew or terminal setup.
-3. Return to Search and choose **Check Installation**.
-4. Choose **Manage Library** in Actions, download a model, select folders and apply. Model weights download from Hugging Face.
+### 1. Install the local engine
 
-The {version} companion is unsigned; macOS may require explicit opening approval. See the [installation guide](https://github.com/nikusti/semantic-search/blob/main/docs/INSTALL.md).
+Open **Search Files** in {STORE_TITLE} and choose **Download Search Engine** to download the [Semantic Search Engine {version} installer ZIP]({installer_url}). Extract the ZIP, open **Semantic Search Engine Installer.app**, and click **Install**. Return to Search Files and choose **Check Installation**.
+
+The installer includes Python and decoding libraries; it does **not** include model weights. No Homebrew or terminal setup is required. The {version} installer is unsigned, so macOS may require explicit opening approval. See the [installation guide](https://github.com/nikusti/semantic-search/blob/main/docs/INSTALL.md).
+
+### 2. Download a model and choose folders
+
+Choose **Manage Library** in Actions, select a model, add the folders to search and enable the file types you need. Choose **Download & Apply** to download model weights separately from Hugging Face and apply your selection. An already installed model can be reused without downloading it again: choose **Apply** to save changed settings, or **Update Search Index** when the settings are already saved.
+
+Updating the engine preserves existing models, indexes and settings in shared storage. This extension requires the {version} engine; an older installation must be updated before use.
 
 MLX 8-bit and Core ML are supported; each model keeps a separate index. Text queries load only the text encoder even when searching indexed media. The default index uses 512-dimensional float32 vectors. By default, model workers unload one minute after leaving search when no indexing or request is active.
 
@@ -96,17 +102,9 @@ The engine listens only on loopback, rejects browser origins, and requires an in
 
 Source, release notices and matching native dependency sources: [Semantic Search](https://github.com/nikusti/semantic-search).
 ''')
-    # Store starts with one entry; shared extension keeps its release history.
-    (output / 'CHANGELOG.md').write_text('''# Semantic File Search Changelog
-
-## [Initial Version] - {PR_MERGE_DATE}
-
-- Search local documents, photographs, video scenes and sounds by meaning with on-device embeddings.
-- Manage models, folders, exclusions and incremental indexing from Search Files.
-- Include optional Apple Photos indexing, full-resolution photo copying and creation dates.
-- Offer optional scheduled library updates with power conditions and pause/resume.
-- Connect to a separately installed local engine with authenticated library requests; files and queries stay on the Mac.
-''')
+    # Preserve the Store's merged dates and history independently of shared ZIP
+    # releases. New Store entries keep their merge-date placeholder until merge.
+    shutil.copyfile(ROOT / 'packaging/store-CHANGELOG.md', output / 'CHANGELOG.md')
     screenshots = ROOT / 'packaging/store-metadata'
     if screenshots.is_dir(): shutil.copytree(screenshots, output / 'metadata')
     forbidden = {'runtime.zip', 'node_modules', '.build', 'tests', 'scripts'}

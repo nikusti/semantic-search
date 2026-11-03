@@ -8,6 +8,7 @@ import ModelSettings from "../src/model-settings";
 import SemanticSearch from "../src/semantic-search";
 import { launcher, environment } from "./raycast-mock";
 import AutomaticIndex from "../src/automatic-index";
+import { EngineSetup } from "../src/engine-setup";
 import {
   addExclusionFolders,
   formatFolderPaths,
@@ -2147,6 +2148,158 @@ test("a newer custom model inspection keeps its content capability changes after
     assert.equal(field(view, "Checkbox", "enable_images").props.value, false);
     assert.equal(field(view, "Checkbox", "enable_video").props.value, false);
   } finally {
+    await act(async () => {
+      view?.unmount();
+    });
+  }
+});
+
+test("companion setup separates the GitHub engine installer from the later Hugging Face model download", async (t) => {
+  const previous = launcher.distribution;
+  const installer =
+    "https://github.com/nikusti/semantic-search/releases/download/v0.7.2/semantic-search-engine-v0.7.2-unsigned.zip";
+  launcher.distribution = { mode: "companion", installer_url: installer };
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
+    return response({});
+  });
+  let retries = 0;
+  let view!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      view = create(
+        createElement(EngineSetup, {
+          message: "Install the matching engine, then try again.",
+          failed: true,
+          retry: () => {
+            retries++;
+          },
+        }),
+      );
+    });
+    const detail = field(view, "Detail");
+    const markdown = String(detail.props.markdown);
+    assert.ok(markdown.startsWith("# Set Up Local Search\n"));
+    assert.match(markdown, /1\. Install the engine from GitHub/);
+    assert.doesNotMatch(
+      markdown,
+      /^## /m,
+      "both setup steps use compact labels rather than oversized headings",
+    );
+    assert.ok(
+      markdown.split(/\s+/).length <= 165,
+      "keep both setup steps visible with a short status message",
+    );
+    assert.match(markdown, /Python and.*libraries/);
+    assert.match(markdown, /Download Search Engine.*ZIP/);
+    assert.match(
+      markdown,
+      /Extract the ZIP.*Semantic Search Engine Installer.*Install/,
+    );
+    assert.match(markdown, /unsigned.*not notarized/);
+    assert.match(markdown, /2\. Download a model from Hugging Face/);
+    assert.match(markdown, /Check Installation.*Manage Library/s);
+    assert.match(markdown, /add.*folders.*Download & Apply/);
+    assert.match(markdown, /Model weights.*separately.*Hugging Face/);
+    assert.match(markdown, /Existing models and indexes are preserved/);
+    assert.equal(detail.props.isLoading, false);
+    const download = field(view, "OpenInBrowser");
+    assert.equal(download.props.title, "Download Search Engine");
+    assert.equal(
+      download.props.url,
+      installer,
+      "download action uses the matching installer ZIP supplied by the package",
+    );
+    assert.equal(field(view, "Action").props.title, "Check Installation");
+    assert.deepEqual(
+      requests,
+      [],
+      "showing installer guidance never starts engine or model downloads",
+    );
+    await act(async () => {
+      field(view, "Action").props.onAction();
+    });
+    assert.equal(retries, 1);
+    assert.deepEqual(
+      requests,
+      [],
+      "Check Installation only invokes the caller's installation check",
+    );
+    assert.equal(
+      view.root.findAll((node) => String(node.type) === "SubmitForm").length,
+      0,
+    );
+  } finally {
+    launcher.distribution = previous;
+    await act(async () => {
+      view?.unmount();
+    });
+  }
+});
+
+test("bundled setup keeps offline Tinycast guidance and only retries its existing installation flow", async () => {
+  const previous = launcher.distribution;
+  launcher.distribution = { mode: "bundled", installer_url: undefined };
+  let retries = 0;
+  let view!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      view = create(
+        createElement(EngineSetup, {
+          message: "Preparing local search…",
+          failed: false,
+          retry: () => {
+            retries++;
+          },
+        }),
+      );
+    });
+    const detail = field(view, "Detail");
+    assert.match(detail.props.markdown, /bundled engine installs offline/);
+    assert.equal(detail.props.isLoading, true);
+    assert.equal(
+      view.root.findAll((node) => String(node.type) === "OpenInBrowser").length,
+      0,
+    );
+    assert.equal(field(view, "Action").props.title, "Try Again");
+    await act(async () => {
+      field(view, "Action").props.onAction();
+    });
+    assert.equal(retries, 1);
+  } finally {
+    launcher.distribution = previous;
+    await act(async () => {
+      view?.unmount();
+    });
+  }
+});
+
+test("an unreadable installation policy shows a generic repair screen without claiming a bundled engine", async () => {
+  const previous = launcher.failDistribution;
+  launcher.failDistribution = true;
+  let view!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      view = create(
+        createElement(EngineSetup, {
+          message: "The installation package could not be read.",
+          failed: true,
+          retry: () => {},
+        }),
+      );
+    });
+    const markdown = String(field(view, "Detail").props.markdown);
+    assert.ok(markdown.startsWith("# Set Up Local Search\n"));
+    assert.match(markdown, /installation package could not be read/);
+    assert.doesNotMatch(markdown, /bundled engine installs offline/);
+    assert.equal(
+      view.root.findAll((node) => String(node.type) === "OpenInBrowser").length,
+      0,
+    );
+    assert.equal(field(view, "Action").props.title, "Try Again");
+  } finally {
+    launcher.failDistribution = previous;
     await act(async () => {
       view?.unmount();
     });

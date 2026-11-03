@@ -47,6 +47,6 @@ The first update after upgrading to 0.6.2 learns skip reasons and thumbnail meta
 
 ## Optional companion installer
 
-The release also includes `semantic-search-engine-v0.7.2-unsigned.zip`. Extract it, open **Semantic Search Engine Installer**, and click **Install**. It installs the same engine as the ready-to-use ZIP, with Python and libraries included. Models still download from the extension. The companion installer is optional for the bundled ZIP and prepares the small Store package; no Store listing is available yet.
+The release also includes `semantic-search-engine-v0.7.2-unsigned.zip`. Extract it, open **Semantic Search Engine Installer**, and click **Install**. It installs the same engine as the ready-to-use ZIP, with Python and libraries included. Models still download from the extension. The companion installer is optional for the bundled ZIP. The Store package requires a matching installed engine; use this installer if that engine is missing. The initial Store revision requires engine 0.7.1; use the version requested by the installed extension. A Store update to engine 0.7.2 is being prepared separately.
 
 This installer has no Apple Developer ID signature or notarization. macOS may block the downloaded app until you explicitly approve opening it. See [Apple's opening-app guidance](https://support.apple.com/en-us/102445). Signing is not required to submit the extension for Raycast review; acceptance of the companion design is decided during that review. Use the bundled extension ZIP if you prefer its existing installation workflow.

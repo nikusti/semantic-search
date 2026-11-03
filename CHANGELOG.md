@@ -2,6 +2,11 @@
 
 The complete published version history is kept here. Earlier installation archives are retired from this repository; use the latest release. Dates are in UTC.
 
+## [Unreleased]
+
+- Clarify the separate companion-engine installation and Hugging Face model download steps; link Store setup directly to its matching installer ZIP.
+- Prepare the Store update to the published 0.7.2 engine while retaining the merged Store changelog history.
+
 ## [0.7.2] - 2026-10-27
 
 - Serialize Core ML preparation across foreground launches and model setup so repeated openings share one preparation after a macOS or native bridge update.

@@ -136,6 +136,42 @@ test("Store mode never falls back to installing an executable archive", async ()
     await rm(root, { recursive: true, force: true });
   }
 });
+test("companion browser links accept only our release pages or matching installer archives", async () => {
+  const assets = await mkdtemp(join(tmpdir(), "semantic-installer-link-"));
+  const release = "https://github.com/nikusti/semantic-search/releases/";
+  const installer =
+    release + "download/v0.7.2/semantic-search-engine-v0.7.2-unsigned.zip";
+  try {
+    for (const link of [release + "tag/v0.7.1", installer]) {
+      await writeFile(
+        join(assets, "distribution.json"),
+        JSON.stringify({ mode: "companion", installer_url: link }),
+      );
+      assert.equal((await distribution(assets)).installer_url, link);
+    }
+    for (const link of [
+      installer.replace("https:", "http:"),
+      installer.replace("github.com", "github.com.example.org"),
+      installer.replace("nikusti/", "another-owner/"),
+      installer.replace(
+        "semantic-search-engine-v0.7.2",
+        "semantic-search-engine-v0.7.1",
+      ),
+      installer.replace("-unsigned.zip", ".zip"),
+      installer + "?redirect=https://example.org",
+      installer + "/extra",
+    ]) {
+      await writeFile(
+        join(assets, "distribution.json"),
+        JSON.stringify({ mode: "companion", installer_url: link }),
+      );
+      await assert.rejects(distribution(assets), /installer link/);
+    }
+  } finally {
+    await rm(assets, { recursive: true, force: true });
+  }
+});
+
 test("corrupt archive leaves models and indexes untouched and releases the lock", async () => {
   const root = await mkdtemp(join(tmpdir(), "semantic-search-test-"));
   try {

@@ -64,6 +64,11 @@ export const launcher = {
   serviceURL: "",
   startupCalls: 0,
   failStartup: false,
+  distribution: {
+    mode: "companion" as "companion" | "bundled",
+    installer_url: "https://example.com/engine" as string | undefined,
+  },
+  failDistribution: false,
   toasts: [] as Props[],
   launches: [] as Props[],
   metadata: [] as Props[],
@@ -89,7 +94,9 @@ export async function ensureService() {
   return "http://127.0.0.1:18799";
 }
 export async function distribution() {
-  return { mode: "companion", installer_url: "https://example.com/engine" };
+  if (launcher.failDistribution)
+    throw new Error("Invalid installation package");
+  return launcher.distribution;
 }
 export type Distribution = Awaited<ReturnType<typeof distribution>>;
 

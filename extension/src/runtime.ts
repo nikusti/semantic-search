@@ -51,13 +51,18 @@ export async function distribution(assets: string): Promise<Distribution> {
   if (value.mode !== "bundled" && value.mode !== "companion")
     throw new Error("Invalid installation package.");
   // Store setup opens this link in the browser. It never fetches executable code.
-  if (
-    value.mode === "companion" &&
-    !/^https:\/\/github\.com\/nikusti\/semantic-search\/releases\/tag\/v\d+\.\d+\.\d+$/.test(
-      value.installer_url || "",
-    )
-  ) {
-    throw new Error("Invalid engine installer link.");
+  if (value.mode === "companion") {
+    const link = value.installer_url || "";
+    const releasePage =
+      /^https:\/\/github\.com\/nikusti\/semantic-search\/releases\/tag\/v\d+\.\d+\.\d+$/.test(
+        link,
+      );
+    const installer =
+      /^https:\/\/github\.com\/nikusti\/semantic-search\/releases\/download\/v(\d+\.\d+\.\d+)\/semantic-search-engine-v\1-unsigned\.zip$/.test(
+        link,
+      );
+    if (!releasePage && !installer)
+      throw new Error("Invalid engine installer link.");
   }
   return value;
 }
