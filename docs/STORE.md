@@ -59,7 +59,7 @@ Authenticated library requests require the matching 0.7.1 companion. Independent
 
 ## Development changes awaiting a future Store revision
 
-Version 0.7.2 serializes Core ML preparation and explains the first startup after a macOS or engine update. The shared release includes a matching companion installer and has been validated locally in Tinycast. The initial Store release stays pinned to 0.7.1. A new Store update is being prepared against the published 0.7.2 runtime, with a direct installer download and separate instructions for engine installation and Hugging Face model downloads. Existing release assets remain unchanged; publication requires Raycast validation, independent review and explicit maintainer approval.
+The shared 0.7.3 release includes a matching companion installer and a Store review archive. The review package links directly to the installer and separates engine setup from the model download. The initial Store release stays pinned to 0.7.1. Publishing a Store update requires separate Raycast validation, independent review and maintainer approval.
 
 ## Updating a published Store extension
 

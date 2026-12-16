@@ -1,9 +1,10 @@
 # Semantic Search Changelog
 
-## [Unreleased]
+## [0.7.3] - 2026-12-16
 
-- Clarify the separate companion-engine installation and Hugging Face model download steps; link Store setup directly to its matching installer ZIP.
-- Prepare the Store update to the published 0.7.2 engine while retaining the merged Store changelog history.
+- Restore inline previews for photos, video scenes and PDF pages in Tinycast after its bundle identifier changed.
+- Recognize both Tinycast identifiers when saving and running scheduled index updates. Existing models and indexes are preserved.
+- Link companion setup directly to its matching installer ZIP and separate engine installation from model downloads.
 
 ## [0.7.2] - 2026-10-27
 
