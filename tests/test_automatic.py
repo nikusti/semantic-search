@@ -325,6 +325,36 @@ def test_cancel_a_power_paused_job_discards_immediate_continuation(service):
     assert app.state.store.status()['files']==1
 
 
+@pytest.mark.parametrize("host,bundle,valid", [
+    ("Tinycast", "com.abueammar.tinycast", True),
+    ("Tinycast", "com.tinycast.app", True),
+    ("Raycast", "com.raycast.macos", True),
+    ("Raycast", "com.abueammar.tinycast", False),
+    ("Tinycast", "com.raycast.macos", False),
+    ("Tinycast", "other.tinycast", False),
+])
+def test_automatic_settings_verify_native_bundle(service, tmp_path, monkeypatch, host, bundle, valid):
+    import plistlib
+    client, app, _ = service
+    native = tmp_path / f"{host}.app/Contents/MacOS" / host
+    native.parent.mkdir(parents=True)
+    (native.parent.parent / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": bundle}))
+    folder = tmp_path / "extension"
+    folder.mkdir()
+    (folder / "package.json").write_text('{"name":"semantic-search"}')
+    owner = {**OWNER, "host": host, "executable": str(native),
+             "extension_path": str(folder), "extension_marker": launcher.extension_marker(folder)}
+    monkeypatch.setattr(launcher, "process_snapshot", lambda pid: owner)
+    app.state.settings.automatic.probe = launcher.owner_alive
+    response = client.post("/v1/automatic", json={"launcher": owner, "enabled": True,
+                                                "interval_seconds": 21600, "only_on_power": True})
+    assert response.is_success is valid
+    saved = app.state.settings.automatic.status()
+    assert saved["enabled"] is valid
+    if valid:
+        assert saved["interval_seconds"] == 21600 and saved["only_on_power"]
+
+
 def test_malformed_extension_and_app_metadata_fail_closed(monkeypatch,tmp_path):
     folder=tmp_path/'extension'
     folder.mkdir()

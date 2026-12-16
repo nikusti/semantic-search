@@ -388,7 +388,18 @@ import {
   EngineTokenMissing,
   readEngineToken,
 } from "../src/engine-auth";
-import { validExtensionName } from "../src/launcher-probe";
+import { validExtensionName, validLauncherBundle } from "../src/launcher-probe";
+
+test("background checks accept both Tinycast IDs only for Tinycast", () => {
+  for (const id of ["com.tinycast.app", "com.abueammar.tinycast"]) {
+    assert.equal(validLauncherBundle("Tinycast", id), true);
+    assert.equal(validLauncherBundle("Raycast", id), false);
+  }
+  assert.equal(validLauncherBundle("Raycast", "com.raycast.macos"), true);
+  assert.equal(validLauncherBundle("Tinycast", "com.raycast.macos"), false);
+  assert.equal(validLauncherBundle("Tinycast", "other.tinycast"), false);
+  assert.equal(validLauncherBundle("Other", "com.raycast.macos"), false);
+});
 
 test("launcher identity accepts legacy and Store names, and rejects unrelated packages", () => {
   assert.equal(validExtensionName("semantic-search"), true);

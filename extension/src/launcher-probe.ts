@@ -18,6 +18,12 @@ export function validExtensionName(value: unknown): boolean {
   return value === "semantic-search" || value === "semantic-file-search";
 }
 
+export function validLauncherBundle(host: string, bundle: string): boolean {
+  if (host === "Tinycast")
+    return bundle === "com.abueammar.tinycast" || bundle === "com.tinycast.app";
+  return host === "Raycast" && bundle === "com.raycast.macos";
+}
+
 // Read the actual native child's parent, including in hosts with a process shim.
 // The fixed shell expression reads one PID; no user text is interpreted by it.
 export async function readLauncherOwner(
@@ -74,9 +80,7 @@ export async function readLauncherOwner(
         ],
         { timeout: 1000 },
       );
-      const expected =
-        host === "Tinycast" ? "com.tinycast.app" : "com.raycast.macos";
-      if (bundle.trim() === expected)
+      if (validLauncherBundle(host, bundle.trim()))
         return {
           pid: Number(fields[1]),
           started: fields[3].trim().split(/\s+/).join(" "),

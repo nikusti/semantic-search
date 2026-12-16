@@ -30,8 +30,9 @@ def launcher_name(executable):
         return None
     try:
         info = plistlib.loads((path.parent.parent/'Info.plist').read_bytes())
-        expected = {'Tinycast': 'com.tinycast.app', 'Raycast': 'com.raycast.macos'}
-        return path.name if isinstance(info, dict) and info.get('CFBundleIdentifier') == expected[path.name] else None
+        expected = {'Tinycast': ('com.tinycast.app', 'com.abueammar.tinycast'),
+                    'Raycast': ('com.raycast.macos',)}
+        return path.name if isinstance(info, dict) and info.get('CFBundleIdentifier') in expected[path.name] else None
     except (OSError, ValueError, plistlib.InvalidFileException):
         return None
 
