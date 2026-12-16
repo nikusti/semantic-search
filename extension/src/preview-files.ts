@@ -12,10 +12,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export async function createPreviewFiles(support: string) {
-  // Tinycast's Markdown image loader accepts inline JPEGs but does not resolve
-  // local file references. Its extension support directory identifies the host.
-  // Raycast rejects inline JPEGs, so only Raycast needs temporary file copies.
-  if (support.includes("/com.tinycast.app/"))
+  // Tinycast needs inline JPEGs. Prefer its runtime marker since the bundle ID
+  // changed. Keep both support paths for hosts without the marker.
+  if (
+    "tinycast" in process.versions ||
+    support.includes("/com.abueammar.tinycast/") ||
+    support.includes("/com.tinycast.app/")
+  )
     return {
       async write(image: string) {
         return image;

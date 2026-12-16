@@ -877,6 +877,7 @@ test("Photos result copies image data and shows capture date without exposing in
       );
     });
     const markdown = String(field(view, "ListItemDetail").props.markdown);
+    assert.ok(markdown.startsWith("![Preview](data:image/jpeg;base64,"));
     assert.match(markdown, /Date taken:/);
     assert.doesNotMatch(markdown, /photos:\/\/|Photos link/);
     assert.equal(

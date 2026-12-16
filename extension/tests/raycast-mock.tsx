@@ -57,7 +57,8 @@ export const Toast = {
 };
 export const environment = {
   assetsPath: "/private/tmp/semantic-test-assets",
-  supportPath: "/private/tmp/com.tinycast.app/test",
+  supportPath:
+    "/private/tmp/com.abueammar.tinycast/extension-support/semantic-search",
   launchType: "userInitiated",
 };
 export const launcher = {

@@ -350,13 +350,31 @@ test("preview files are private, bounded, validated and removed on close", async
   }
 });
 
-test("Tinycast keeps its supported inline preview format without writing a cache", async () => {
-  const support = "/unneeded/com.tinycast.app/extension-support/example";
-  const cache = await createPreviewFiles(support);
-  const image = "data:image/jpeg;base64,/9j/2Q==";
-  assert.equal(await cache.write(image), image);
-  await cache.close();
-  await assert.rejects(access(support));
+test("Tinycast uses inline JPEGs across support directory changes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "semantic-host-"));
+  const checkInline = async (bundle: string) => {
+    const support = join(root, bundle, "extension-support", "semantic-search");
+    const cache = await createPreviewFiles(support);
+    try {
+      const image = "data:image/jpeg;base64,/9j/2Q==";
+      assert.equal(await cache.write(image), image);
+      await assert.rejects(access(support));
+    } finally {
+      await cache.close();
+    }
+  };
+  try {
+    await checkInline("com.tinycast.app");
+    await checkInline("com.abueammar.tinycast");
+    Object.defineProperty(process.versions, "tinycast", {
+      configurable: true,
+      value: "1",
+    });
+    await checkInline("another-support-directory");
+  } finally {
+    Reflect.deleteProperty(process.versions, "tinycast");
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 import { symlink } from "node:fs/promises";
