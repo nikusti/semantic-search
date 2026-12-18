@@ -1,6 +1,6 @@
 # Semantic Search Changelog
 
-## [0.7.4] - Unreleased
+## [0.7.4] - 2026-12-18
 
 - Target macOS 26.0 on Apple silicon for the installer, Core ML bridge and Photos helper. Verify all three executables in the packaged installer.
 

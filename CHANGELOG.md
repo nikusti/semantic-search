@@ -2,7 +2,7 @@
 
 The complete published version history is kept here. Earlier installation archives are retired from this repository; use the latest release. Dates are in UTC.
 
-## [0.7.4] - Unreleased
+## [0.7.4] - 2026-12-18
 
 - Target macOS 26.0 on Apple silicon for the installer, Core ML bridge and Photos helper. Verify all three executables in the packaged installer.
 - Use the macOS 14 builds of MLX 0.32.3 for compatibility with macOS 26.0 and 26.1. Update PyAV to 19.0.2 for audio decoding.
