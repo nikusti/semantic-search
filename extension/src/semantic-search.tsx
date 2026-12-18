@@ -263,7 +263,7 @@ export default function SemanticSearch(
           transition_frames?: string[];
           transition_ms?: number;
         };
-        // Engine 0.7.4 returns HTTP 200 with the exact indexed JPEG when
+        // The engine returns HTTP 200 with the exact indexed JPEG when
         // Photos is busy (including metadata reads) or temporarily offline.
         if (
           isPhotosPreview &&

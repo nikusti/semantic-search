@@ -59,7 +59,7 @@ Authenticated library requests require the matching 0.7.1 companion. Independent
 
 ## Development changes awaiting a future Store revision
 
-The shared 0.7.4 release includes a matching companion installer and a Store review archive. The review package links directly to the installer and separates engine setup from the model download. The initial Store release stays pinned to 0.7.1. Publishing a Store update requires separate Raycast validation, independent review and maintainer approval.
+The shared 0.7.5 release includes a matching companion installer and a Store review archive. The review package links directly to the installer and separates engine setup from the model download. The initial Store release stays pinned to 0.7.1. Publishing a Store update requires separate Raycast validation, independent review and maintainer approval.
 
 ## Updating a published Store extension
 

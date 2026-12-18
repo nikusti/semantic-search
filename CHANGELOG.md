@@ -2,6 +2,11 @@
 
 The complete published version history is kept here. Earlier installation archives are retired from this repository; use the latest release. Dates are in UTC.
 
+## [0.7.5] - 2026-12-18
+
+- Fix blurry previews when moving quickly through Apple Photos results. Skip intermediate selections and retry the latest preview if Photos returns a thumbnail.
+- Keep the thumbnail visible and explain how to open the original when a higher-resolution preview is unavailable.
+
 ## [0.7.4] - 2026-12-18
 
 - Target macOS 26.0 on Apple silicon for the installer, Core ML bridge and Photos helper. Verify all three executables in the packaged installer.
