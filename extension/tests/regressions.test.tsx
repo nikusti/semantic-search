@@ -2306,3 +2306,130 @@ test("an unreadable installation policy shows a generic repair screen without cl
     });
   }
 });
+for (const scenario of [
+  "rapid",
+  "busy",
+  "unmount",
+  "unavailable",
+  "change",
+  "library",
+] as const) {
+  test(`Photos preview follows the latest selection: ${scenario}`, async (t) => {
+    launcher.serviceURL = "http://127.0.0.1:18799";
+    const photos = ["first", "middle", "last"].map((id) => ({
+      path: `photos://asset/${id}`,
+      name: id + ".jpg",
+      source: "photos",
+      kind: "image",
+      score: 1,
+      snippet: "",
+      thumbnail: "data:image/jpeg;base64,small" + id,
+    }));
+    const first = deferred<Response>();
+    const requests: string[] = [];
+    const retries: (() => void)[] = [];
+    t.mock.method(globalThis, "setInterval", () => 1);
+    t.mock.method(globalThis, "clearInterval", () => {});
+    t.mock.method(globalThis, "setTimeout", (fn: () => void, delay: number) => {
+      if (delay === 120 || delay === 300 || delay === 350) queueMicrotask(fn);
+      else retries.push(fn);
+      return 1;
+    });
+    // Deliberately fire abandoned callbacks to check the selection guard too.
+    t.mock.method(globalThis, "clearTimeout", () => {});
+    const sharp = (name: string) =>
+      response({ preview: "data:image/jpeg;base64,sharp" + name, pages: 0 });
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/v1/search")) return response({ results: photos });
+        if (url.endsWith("/v1/status"))
+          return response({ ...status, roots: [] });
+        if (!url.endsWith("/v1/preview")) return response({});
+        const path = JSON.parse(String(init?.body)).path;
+        requests.push(path);
+        if (path === photos[0].path) {
+          if (scenario === "rapid") return first.promise;
+          if (scenario !== "busy" || requests.length < 3)
+            return response({ preview: photos[0].thumbnail, pages: 0 });
+          return sharp("first");
+        }
+        return sharp("last");
+      },
+    );
+    let view!: ReactTestRenderer;
+    const select = (i: number) =>
+      act(async () => {
+        field(view, "List").props.onSelectionChange(photos[i].path);
+      });
+    const markdown = (i: number) =>
+      String(
+        view.root.findAll((node) => String(node.type) === "ListItemDetail")[i]
+          .props.markdown,
+      );
+    let closed = false;
+    try {
+      await act(async () => {
+        view = create(
+          createElement(SemanticSearch, {
+            arguments: { query: "a photo" },
+            launchType: LaunchType.UserInitiated,
+          }),
+        );
+      });
+      assert.deepEqual(requests, [photos[0].path]);
+      assert.match(markdown(0), /smallfirst/);
+      if (scenario === "rapid") {
+        await select(1);
+        await select(2);
+        assert.match(markdown(2), /smalllast/);
+        assert.deepEqual(requests, [photos[0].path]);
+        await act(async () => {
+          first.resolve(sharp("first"));
+        });
+      } else {
+        assert.equal(retries.length, 1);
+        if (scenario === "change") await select(2);
+        if (scenario === "unmount") {
+          await act(async () => {
+            view.unmount();
+          });
+          closed = true;
+        }
+        if (scenario === "library")
+          await act(async () => {
+            view.root
+              .findAll(
+                (node) =>
+                  String(node.type) === "Action" &&
+                  node.props.title === "Manage Library",
+              )[0]
+              .props.onAction();
+          });
+        while (retries.length) {
+          assert.ok(requests.length < 10, "retries must stop");
+          await act(async () => {
+            retries.shift()!();
+          });
+        }
+      }
+      if (scenario === "rapid" || scenario === "change") {
+        assert.deepEqual(requests, [photos[0].path, photos[2].path]);
+        assert.match(markdown(2), /sharplast/);
+        assert.doesNotMatch(markdown(2), /sharpfirst/);
+      } else if (scenario === "busy") {
+        assert.equal(requests.length, 3);
+        assert.match(markdown(0), /sharpfirst/);
+      } else if (scenario === "unavailable") {
+        assert.match(markdown(0), /smallfirst/);
+        assert.match(markdown(0), /Higher-resolution preview unavailable/);
+      } else assert.equal(requests.length, 1);
+    } finally {
+      if (!closed)
+        await act(async () => {
+          view.unmount();
+        });
+    }
+  });
+}

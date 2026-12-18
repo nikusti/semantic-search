@@ -50,6 +50,9 @@ type Status = {
   progress?: { processed: number; total: number };
 };
 
+// The engine can hold the Photos lock for a 10s iCloud request.
+const photoRetryDelays = [250, 500, 1000, 2000, 3000, 4000];
+
 const timecode = (seconds: number) => {
   const total = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(total / 60),
@@ -80,6 +83,7 @@ export default function SemanticSearch(
     image: string;
     pages: number;
   }>();
+  const pendingPhoto = useRef<Promise<void> | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [photoDate, setPhotoDate] = useState<{
     path: string;
@@ -201,12 +205,13 @@ export default function SemanticSearch(
   const previewStart =
     selected?.kind === "video" ? selected.start_seconds || 0 : 0;
   const selectedThumbnail = selected?.thumbnail;
+  const isPhotosPreview = selected?.source === "photos";
   useEffect(() => {
     let disposed = false;
     const frameTimers: ReturnType<typeof setTimeout>[] = [];
     setPreview(undefined);
     setPreviewError("");
-    if (!baseURL || !previewPath) return;
+    if (!baseURL || !previewPath || libraryOpen) return;
     const files = createPreviewFiles(environment.supportPath);
     const thumbnailReady = selectedThumbnail
       ? files
@@ -224,10 +229,17 @@ export default function SemanticSearch(
             /* A sharp preview can still succeed. */
           })
       : Promise.resolve();
-    // Request the sharper preview only after keyboard navigation settles.
-    const timer = setTimeout(async () => {
+    let timer: ReturnType<typeof setTimeout>;
+    let attempts = 0;
+    let started = 0;
+    const loadPreview = async () => {
+      // Cancelling HTTP does not release PhotoKit. Wait for the previous call,
+      // then skip every selection that was superseded while we waited.
+      if (isPhotosPreview && pendingPhoto.current) await pendingPhoto.current;
+      if (disposed) return;
+      if (!started) started = Date.now();
       try {
-        const response = await engineFetch(`${baseURL}/v1/preview`, {
+        const request = engineFetch(`${baseURL}/v1/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -236,6 +248,14 @@ export default function SemanticSearch(
             start_seconds: previewStart,
           }),
         });
+        if (isPhotosPreview) {
+          pendingPhoto.current = request.then(
+            () => {},
+            () => {},
+          );
+        }
+        const response = await request;
+        if (disposed) return;
         if (!response.ok) throw new Error("Preview unavailable");
         const data = (await response.json()) as {
           preview: string;
@@ -243,6 +263,22 @@ export default function SemanticSearch(
           transition_frames?: string[];
           transition_ms?: number;
         };
+        // Engine 0.7.4 returns HTTP 200 with the exact indexed JPEG when
+        // Photos is busy (including metadata reads) or temporarily offline.
+        if (
+          isPhotosPreview &&
+          selectedThumbnail &&
+          data.preview === selectedThumbnail
+        ) {
+          if (disposed) return;
+          const delay = photoRetryDelays[attempts++];
+          if (delay !== undefined && Date.now() - started < 12000) {
+            timer = setTimeout(loadPreview, delay);
+          } else {
+            setPreviewError(previewPath);
+          }
+          return;
+        }
         if (!disposed) {
           await thumbnailReady;
           const cache = await files;
@@ -286,7 +322,8 @@ export default function SemanticSearch(
       } catch {
         if (!disposed) setPreviewError(previewPath);
       }
-    }, 120);
+    };
+    timer = setTimeout(loadPreview, 120);
     return () => {
       disposed = true;
       clearTimeout(timer);
@@ -297,7 +334,14 @@ export default function SemanticSearch(
           /* Expire an interrupted host session next time. */
         });
     };
-  }, [previewPath, previewStart, baseURL, selectedThumbnail]);
+  }, [
+    previewPath,
+    previewStart,
+    baseURL,
+    selectedThumbnail,
+    isPhotosPreview,
+    libraryOpen,
+  ]);
 
   const requestPhoto = async (
     action: "details" | "copy",
@@ -410,6 +454,9 @@ export default function SemanticSearch(
           : previewError === result.path
             ? "Preview unavailable. Use Open File to view the image."
             : "Loading image preview…") +
+        (image && previewError === result.path && result.source === "photos"
+          ? "\n\nHigher-resolution preview unavailable. Open in Photos to view the original."
+          : "") +
         match +
         details
       );
