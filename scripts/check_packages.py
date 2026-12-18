@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import zipfile
 from package_release import audit
+from check_macos import check_installer
 from build_store import STORE_NAME, STORE_TITLE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,7 @@ def main():
         assert json.loads(archive.read(prefix + 'runtime-manifest.json')) == expected, 'Installer/runtime hashes differ'
         payload = archive.read(prefix + 'runtime.zip')
         assert sha256(payload).hexdigest() == expected['sha256'], 'Installer payload checksum differs'
+        check_installer(archive, payload)
         audit('runtime.zip', payload)
         for name in archive.namelist():
             if name.endswith('/') or name.startswith('__MACOSX/') or name.endswith('runtime.zip'): continue

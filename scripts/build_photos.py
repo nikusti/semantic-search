@@ -20,7 +20,7 @@ def build(destination):
         'LSMinimumSystemVersion': '26.0', 'LSUIElement': True,
         'NSPhotoLibraryUsageDescription': 'Search your photos and videos locally by their content. Your library is never modified. Cloud media is downloaded only when enabled in Semantic Search.',
     }))
-    subprocess.run(['swiftc', '-O', '-module-cache-path', str(ROOT/'.build/photos-module-cache'),
+    subprocess.run(['swiftc', '-target', 'arm64-apple-macosx26.0', '-O', '-module-cache-path', str(ROOT/'.build/photos-module-cache'),
                     '-file-prefix-map', str(ROOT)+'=/source', '-o', str(executable),
                     str(ROOT/'native/photos/PhotosBridge.swift'), str(ROOT/'native/photos/VideoCopy.swift'),
                     str(ROOT/'native/photos/PhotoClipboard.swift')], check=True)

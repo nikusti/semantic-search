@@ -22,7 +22,7 @@ def main():
     except Exception as error:
         print(f"Cannot initialize MLX: {type(error).__name__}. Check Metal access and the pinned runtime.", file=sys.stderr)
         return 1
-    for name in ["mlx_vlm.embedding_loader", "fastapi", "uvicorn", "pypdf", "pillow_heif"]:
+    for name in ["mlx_vlm.embedding_loader", "fastapi", "uvicorn", "pypdf", "av", "pypdfium2"]:
         try:
             importlib.import_module(name)
         except Exception as error:

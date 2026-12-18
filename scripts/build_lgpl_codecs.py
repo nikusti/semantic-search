@@ -1,6 +1,7 @@
 """Build the bundled decoder from unmodified LGPL-only FFmpeg sources."""
 from hashlib import sha256
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import urllib.request
@@ -59,15 +60,16 @@ def install(libs, site):
         subprocess.run(['codesign', '--force', '--sign', '-', str(file)], check=True, stdout=subprocess.DEVNULL)
 
 if __name__ == '__main__':
+    # Keep both FFmpeg and the source-built PyAV modules usable on macOS 26.
+    os.environ['MACOSX_DEPLOYMENT_TARGET'] = '26.0'
     libs = build()
     python = ROOT / '.build/runtime/python'
     marker = python / '.lgpl-pyav'
     if not marker.exists():
-        import os
         env = dict(os.environ, PKG_CONFIG_PATH=str(libs/'pkgconfig'),
                    PKG_CONFIG_SYSROOT_DIR=str(ROOT/'.build/lgpl-codecs/stage'),
                    CFLAGS='-g0 -ffile-prefix-map=/Users=/build -ffile-prefix-map=/private/var/folders=/build')
         subprocess.run([str(python/'bin/python3.12'), '-m', 'pip', 'install', '--no-binary=av',
-                        '--no-cache-dir', '--no-deps', '--force-reinstall', '--no-compile', 'av==19.0.1'], env=env, check=True)
+                        '--no-cache-dir', '--no-deps', '--force-reinstall', '--no-compile', 'av==19.0.2'], env=env, check=True)
         marker.write_text('FFmpeg 9.0.2 LGPL-only\n')
     install(libs, python / 'lib/python3.12/site-packages')

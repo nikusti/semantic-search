@@ -1,4 +1,4 @@
-av==19.0.1
+av==19.0.2
 pypdfium2==5.14.0
 annotated-doc==0.0.5
 annotated-types==0.8.0
@@ -26,9 +26,10 @@ MarkupSafe==3.0.4
 mdurl==0.1.2
 miniaudio==1.71
 mlx-audio==0.5.8
-mlx-metal==0.32.3
+# MLX 0.32.3 macosx_26_0 wheels actually require macOS 26.2. Pin both 14.0 wheels.
+mlx-metal @ https://files.pythonhosted.org/packages/f8/ed/8510985bcb24a6eae359a5441ce4cedcee13b84258a010cd0e515e9fb0bc/mlx_metal-0.32.3-py3-none-macosx_14_0_arm64.whl#sha256=fdba88ed9131448cf163be2c7ad6374746d8818205f28657aa91b6c69050f691
 mlx-vlm @ git+https://github.com/Blaizzy/mlx-vlm.git@3d87e88402f307efbf68e568971aa887ee7d9ed0
-mlx==0.32.3
+mlx @ https://files.pythonhosted.org/packages/26/8c/2f8b796885b4c02ab9644916bebf656cd1d6d366df94d174b046903ea250/mlx-0.32.3-cp312-cp312-macosx_14_0_arm64.whl#sha256=7aecc3d4a904279492dae58e28378a3c4bec4533e7066e64ae5c78c7a5511f22
 mpmath==1.3.0
 narwhals==2.27.1
 networkx==3.7

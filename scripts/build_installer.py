@@ -6,6 +6,8 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import zipfile
+from check_macos import check_installer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,7 +38,7 @@ def main():
     resources = app / 'Contents/Resources'
     executable.parent.mkdir(parents=True, exist_ok=True)
     resources.mkdir(parents=True)
-    subprocess.run(['swiftc', '-O', '-parse-as-library', '-module-cache-path', str(build / 'module-cache'),
+    subprocess.run(['swiftc', '-target', 'arm64-apple-macosx26.0', '-O', '-parse-as-library', '-module-cache-path', str(build / 'module-cache'),
                     '-file-prefix-map', str(ROOT) + '=/source',
                     '-o', str(executable), str(ROOT / 'native/installer/InstallCore.swift'),
                     str(ROOT / 'native/installer/InstallerApp.swift')], check=True)
@@ -75,6 +77,8 @@ def main():
     suffix = '' if args.notary_profile else '-unsigned' if not args.identity else '-unnotarized'
     destination = ROOT.parent / f'semantic-search-engine-v{version}{suffix}.zip'
     subprocess.run(['/usr/bin/ditto', '-c', '-k', '--keepParent', str(app), str(destination)], check=True)
+    with zipfile.ZipFile(destination) as package:
+        check_installer(package, package.read('Semantic Search Engine Installer.app/Contents/Resources/runtime.zip'))
     (destination.with_suffix('.sha256')).write_text(f'{sha256(destination.read_bytes()).hexdigest()}  {destination.name}\n')
     print(f'Companion installer: {destination.name} ({destination.stat().st_size / 1e6:.1f} MB)')
     print('Notarized installer' if args.notary_profile else

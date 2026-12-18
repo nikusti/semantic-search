@@ -4,7 +4,7 @@ The application is MIT licensed. Bundled dependencies retain their upstream lice
 
 ## FFmpeg and PyAV
 
-PyAV 19.0.1 is rebuilt from source against unmodified FFmpeg 9.0.2, configured without GPL, nonfree or version-3 components. OpenCV and Pillow-HEIF are omitted. H.264 preview encoding uses Apple's system VideoToolbox, rather than x264 or x265. The build is defined in `scripts/build_lgpl_codecs.py`; FFmpeg is LGPL-2.1-or-later. License text is included here.
+PyAV 19.0.2 is rebuilt from source against unmodified FFmpeg 9.0.2, configured without GPL, nonfree or version-3 components. OpenCV and Pillow-HEIF are omitted. H.264 preview encoding uses Apple's system VideoToolbox, rather than x264 or x265. The build is defined in `scripts/build_lgpl_codecs.py`; FFmpeg is LGPL-2.1-or-later. License text is included here.
 
 ## SoundFile
 

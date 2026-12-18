@@ -9,12 +9,12 @@ import pytest
 
 
 SEALED_RUNTIME_MANIFEST = {
-    'version': '0.7.3',
-    'sha256': '59c7d4fa20eb98876624a9873a50b4390937a521a28b5547344061399cad96d5',
+    'version': '0.7.4',
+    'sha256': 'dd3cc5d6e27c31eebe5d8c671bdfa9261f2ea4b9bac9368d689226d34dc5f324',
     'platform': 'darwin-arm64',
-    'unpacked_bytes': 1078451746,
+    'unpacked_bytes': 1024933791,
 }
-DIRECT_INSTALLER_URL = 'https://github.com/nikusti/semantic-search/releases/download/v0.7.3/semantic-search-engine-v0.7.3-unsigned.zip'
+DIRECT_INSTALLER_URL = 'https://github.com/nikusti/semantic-search/releases/download/v0.7.4/semantic-search-engine-v0.7.4-unsigned.zip'
 
 
 def test_store_changelog_preserves_the_verified_merged_initial_history():
@@ -82,7 +82,7 @@ def test_store_export_keeps_shared_tests_and_host_support_outside_package(tmp_pa
     assert package['title'] == 'Semantic File Search'
     assert package['commands'][0]['name'] == 'semantic-search'
     assert package['commands'][0]['title'] == 'Search Files'
-    assert package['version'] == '0.7.3'
+    assert package['version'] == '0.7.4'
     assert set(package['scripts']) == {'build', 'dev', 'lint', 'publish'}
     assert not {'esbuild', 'react-test-renderer', '@types/react-test-renderer'} & package['devDependencies'].keys()
     assert 'tests' not in json.loads((output / 'tsconfig.json').read_text())['include']
@@ -137,7 +137,7 @@ def test_store_export_rejects_a_runtime_from_a_different_version_before_writing(
     spec.loader.exec_module(builder)
     source = tmp_path / 'extension'
     (source / 'assets').mkdir(parents=True)
-    (source / 'package.json').write_text(json.dumps({'version': '0.7.3'}))
+    (source / 'package.json').write_text(json.dumps({'version': '0.7.4'}))
     (source / 'assets/runtime-manifest.json').write_text(json.dumps({**SEALED_RUNTIME_MANIFEST, 'version': '0.7.1'}))
     existing_output = tmp_path / '.build/store/semantic-file-search'
     existing_output.mkdir(parents=True)

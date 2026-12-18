@@ -67,7 +67,7 @@ def main():
     subprocess.run([str(executable),'-B',str(ROOT/'scripts/build_lgpl_codecs.py')],check=True)
     native=runtime/'coreml';native.mkdir(exist_ok=True)
     sources=sorted((ROOT/'native/coreml/vendor').glob('*.swift'))+[ROOT/'native/coreml/LocalAssets.swift',ROOT/'native/coreml/Worker.swift']
-    subprocess.run(['swiftc','-O','-parse-as-library','-module-cache-path',str(build/'coreml-module-cache'),
+    subprocess.run(['swiftc', '-target', 'arm64-apple-macosx26.0', '-O','-parse-as-library','-module-cache-path',str(build/'coreml-module-cache'),
                     '-file-prefix-map',str(ROOT)+'=/source','-o',str(native/'semantic-search-coreml'),*map(str,sources)],check=True)
     shutil.copytree(ROOT/'native/coreml',runtime/'COREML_SOURCES',dirs_exist_ok=True)
     from build_photos import build as build_photos

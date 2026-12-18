@@ -1,5 +1,9 @@
 # Semantic Search Changelog
 
+## [0.7.4] - Unreleased
+
+- Target macOS 26.0 on Apple silicon for the installer, Core ML bridge and Photos helper. Verify all three executables in the packaged installer.
+
 ## [0.7.3] - 2026-12-16
 
 - Restore inline previews for photos, video scenes and PDF pages in Tinycast after its bundle identifier changed.

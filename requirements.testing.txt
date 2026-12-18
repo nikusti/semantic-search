@@ -10,5 +10,5 @@ safetensors==0.8.0
 huggingface-hub==1.33.0
 pytest==9.1.1
 
-av==19.0.1
+av==19.0.2
 pypdfium2==5.14.0
